@@ -1,13 +1,14 @@
-import type { EstadoCita } from "./EstadoCita";
+/*codigo normal*/
+import type { AccionCita, EstadoCita } from "./EstadoCita";
 
 export class EstadoRechazada implements EstadoCita {
-  public readonly nombre = "Rechazada";
+  public nombre: string = "Rechazada";
 
-  public accionesDisponibles() {
+  public accionesDisponibles(): AccionCita[] {
     return [];
   }
 
-  public transicionar(_nuevoEstado: string): EstadoCita {
+  public transicionar(nuevoEstado: string): EstadoCita {
     throw new Error("La transición de estado solicitada no está permitida.");
   }
 }

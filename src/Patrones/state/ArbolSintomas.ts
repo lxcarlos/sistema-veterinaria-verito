@@ -1,15 +1,21 @@
+/*codigo normal*/
 export interface OpcionSintomas {
-  readonly texto: string;
-  readonly puntos: number;
+  texto: string;
+  puntos: number;
 }
 
 export interface PreguntaSintomas {
-  readonly numero: number;
-  readonly texto: string;
-  readonly opciones: readonly OpcionSintomas[];
+  numero: number;
+  texto: string;
+  opciones: OpcionSintomas[];
 }
 
-const preguntas: readonly Omit<PreguntaSintomas, "numero">[] = [
+interface PreguntaBase {
+  texto: string;
+  opciones: OpcionSintomas[];
+}
+
+const preguntas: PreguntaBase[] = [
   {
     texto: "¿Cuál es el síntoma principal?",
     opciones: [
@@ -46,59 +52,63 @@ const preguntas: readonly Omit<PreguntaSintomas, "numero">[] = [
 ];
 
 export class ArbolSintomas {
-  public static readonly totalPreguntas = preguntas.length;
-  private indice = 0;
-  private puntos = 0;
-  private readonly respuestas: string[] = [];
+  public static totalPreguntas: number = preguntas.length;
+  private indice: number = 0;
+  private puntos: number = 0;
+  private respuestas: string[] = [];
 
+  public obtenerPregunta(): PreguntaSintomas | null {
+    if (this.indice >= preguntas.length) {
+      return null;
+    }
 
+    const preguntaActual = preguntas[this.indice];
+    if (!preguntaActual) {
+      throw new Error("No hay una pregunta de síntomas disponible.");
+    }
 
+    const opcionesCopia: OpcionSintomas[] = [];
+    for (let i = 0; i < preguntaActual.opciones.length; i++) {
+      const op = preguntaActual.opciones[i];
+      opcionesCopia.push({ texto: op.texto, puntos: op.puntos });
+    }
 
-
-
-
-/**UBICACION */
-  public obtenerPregunta(): PreguntaSintomas | null {/** obtiene el numero de pregunta actual */
-    if (this.indice >= preguntas.length) return null;
-    const pregunta = preguntas[this.indice];
-    if (!pregunta) throw new Error("No hay una pregunta de síntomas disponible.");
-    return { ...pregunta, numero: this.indice + 1 };// ... esos puntos suspensivos son para que se haga una copia de la
-    //pregunta y no se modifique el original, ademas que le suman el nuero de pregunta actual, que es el indice + 1
+    return {
+      numero: this.indice + 1,
+      texto: preguntaActual.texto,
+      opciones: opcionesCopia,
+    };
   }
 
-
-
-
-
-
-/**REVISAR QUE PUSO EL USUSARIO */
-  public responder(numeroOpcion: number): void {/**revisa que el usuario haya elegido una opcion valida */
+  public responder(numeroOpcion: number): void {
     if (this.indice >= preguntas.length) {
-      throw new Error("El árbol de síntomas ya termino.");
+      throw new Error("El árbol de síntomas ya terminó.");
     }
-    const pregunta = this.obtenerPregunta()!;// pide la pregunta actual, y el signo de exclamacion es para decirle a typescript que aun quedan preguntas por responder
-    const opcion = pregunta.opciones[numeroOpcion - 1];
-    if (!Number.isInteger(numeroOpcion) || !opcion) {
+
+    const preguntaActual = preguntas[this.indice];
+    if (!preguntaActual) {
+      throw new Error("No hay una pregunta de síntomas disponible.");
+    }
+
+    const opcionElegida = preguntaActual.opciones[numeroOpcion - 1];
+    if (!Number.isInteger(numeroOpcion) || !opcionElegida) {
       throw new RangeError("Selecciona una opción de respuesta válida.");
     }
 
-    this.puntos += opcion.puntos;
-    this.respuestas.push(opcion.texto);/**lo que hace push es agregar el texto de la opción
-    seleccionada al arreglo de respuestas */
-    /**es decir jala el texto de la opción seleccionada */
-    this.indice++;
-  } 
+    this.puntos = this.puntos + opcionElegida.puntos;
+    this.respuestas.push(opcionElegida.texto);
+    this.indice = this.indice + 1;
+  }
 
-
-
-
-
-  /**Lanza los resultados */
   public obtenerPuntos(): number {
     return this.puntos;
   }
 
   public obtenerRespuestas(): string[] {
-  return this.respuestas.slice();
-}
+    const copia: string[] = [];
+    for (let i = 0; i < this.respuestas.length; i++) {
+      copia.push(this.respuestas[i]);
+    }
+    return copia;
+  }
 }

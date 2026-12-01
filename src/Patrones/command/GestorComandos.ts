@@ -1,23 +1,31 @@
 import type { Comando } from "./Comando";
 
 export class GestorComandos {
-  private readonly historiales = new Map<string, Comando[]>();
+  private historiales = new Map<string, Comando[]>();
 
   public async ejecutar(token: string, comando: Comando): Promise<void> {
     await comando.ejecutar();
-    const historial = this.historiales.get(token) ?? [];
+
+    let historial = this.historiales.get(token);
+    if (!historial) {
+      historial = [];
+      this.historiales.set(token, historial);
+    }
+
     historial.push(comando);
-    this.historiales.set(token, historial);
   }
 
-  public async deshacerUltimo(token: string): Promise<Comando | undefined> {
+  public async deshacerUltimo(token: string): Promise<Comando | null> {
     const historial = this.historiales.get(token);
-    const comando = historial?.[historial.length - 1];
-    if (!comando || !historial) return undefined;
+    if (!historial || historial.length === 0) {
+      return null;
+    }
 
-    await comando.deshacer();
+    const ultimoComando = historial[historial.length - 1];
+    await ultimoComando.deshacer();
     historial.pop();
-    return comando;
+
+    return ultimoComando;
   }
 
   public limpiar(token: string): void {

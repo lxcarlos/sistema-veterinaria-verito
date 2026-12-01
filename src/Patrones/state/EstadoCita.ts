@@ -1,9 +1,13 @@
+/*codigo normal*/
+export interface AccionCita {
+  Estado_Cita: string;
+  Texto_Accion: string;
+  Estilo_Accion: string;
+}
+
 export interface EstadoCita {
-  readonly nombre: string;
-  accionesDisponibles(): {
-    Estado_Cita: string;
-    Texto_Accion: string;
-    Estilo_Accion: string;
-  }[];
+  nombre: string;
+  accionesDisponibles(): AccionCita[];
   transicionar(nuevoEstado: string): EstadoCita;
 }
+

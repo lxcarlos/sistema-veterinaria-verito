@@ -1,11 +1,12 @@
-import type { EstadoCita } from "./EstadoCita";
+/*codigo normal*/
+import type { AccionCita, EstadoCita } from "./EstadoCita";
 import { EstadoAceptada } from "./EstadoAceptada";
 import { EstadoRechazada } from "./EstadoRechazada";
 
 export class EstadoPendiente implements EstadoCita {
-  public readonly nombre = "Pendiente";
+  public nombre: string = "Pendiente";
 
-  public accionesDisponibles() {
+  public accionesDisponibles(): AccionCita[] {
     return [
       { Estado_Cita: "Aceptada", Texto_Accion: "Aceptar", Estilo_Accion: "principal" },
       { Estado_Cita: "Rechazada", Texto_Accion: "Rechazar", Estilo_Accion: "secundario" },
@@ -13,8 +14,12 @@ export class EstadoPendiente implements EstadoCita {
   }
 
   public transicionar(nuevoEstado: string): EstadoCita {
-    if (nuevoEstado === "Aceptada") return new EstadoAceptada();
-    if (nuevoEstado === "Rechazada") return new EstadoRechazada();
+    if (nuevoEstado === "Aceptada") {
+      return new EstadoAceptada();
+    }
+    if (nuevoEstado === "Rechazada") {
+      return new EstadoRechazada();
+    }
     throw new Error("La transición de estado solicitada no está permitida.");
   }
 }
