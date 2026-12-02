@@ -1,7 +1,7 @@
 /*codigo normal*/
 import type { AccionCita, EstadoCita } from "./EstadoCita";
-import { EstadoAceptada } from "./EstadoAceptada";
-import { EstadoRechazada } from "./EstadoRechazada";
+import { EstadoAceptada } from "./EstadoAceptada.js";
+import { EstadoRechazada } from "./EstadoRechazada.js";
 
 export class EstadoPendiente implements EstadoCita {
   public nombre: string = "Pendiente";

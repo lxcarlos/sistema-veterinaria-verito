@@ -1,5 +1,5 @@
-import { Mascota } from "../../Modelos/Mascota";
-import { Usuario } from "../../Modelos/Usuario";
+import { Mascota } from "../../Modelos/Mascota.js";
+import { Usuario } from "../../Modelos/Usuario.js";
 
 export class EntidadFactory {
   public static crearUsuario(

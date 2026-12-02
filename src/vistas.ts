@@ -1,17 +1,65 @@
-function escapar(valor) {
-  return String(valor ?? "").replace(/[&<>"']/g, (caracter) => {
-    const caracteres = {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;",
-    };
-    return caracteres[caracter];
-  });
+// src/vistas.ts
+import type {
+  CitaFila,
+  Especie,
+  MascotaFila,
+  Notificacion,
+  Rol,
+  UsuarioPublico,
+} from "./api.js";
+import type { AccionCita } from "./Patrones/state/EstadoCita.js";
+
+// =====================================
+// TIPOS
+// =====================================
+
+export interface CitaVista extends CitaFila {
+  Texto_Recomendacion: string;
+  Acciones_Disponibles: AccionCita[];
 }
 
-function iniciales(nombre) {
+export interface OpcionChat {
+  Numero_Opcion: number;
+  Texto_Opcion: string;
+}
+
+export interface ResultadoConsulta {
+  Id_Consulta_Akinator: number;
+  Id_Mascota: number;
+  Sintomas_Cap: string;
+  Resultado_Prel: string;
+  Puntos_Akinator: number;
+  Texto_Recomendacion: string;
+  Fecha_Consulta: string;
+}
+
+export type MensajeChat =
+  | { Tipo: "usuario"; Texto: string }
+  | { Tipo: "bot"; Texto: string; Opciones: OpcionChat[] }
+  | {
+      Tipo: "resultado";
+      Consulta: ResultadoConsulta;
+      CitaId: number | null;
+      Estado_Cita: string;
+      Fecha_Cita: string;
+    };
+
+// =====================================
+// UTILIDADES
+// =====================================
+
+function escapar(valor: unknown): string {
+  const caracteres: Record<string, string> = {
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  };
+  return String(valor ?? "").replace(/[&<>"']/g, (caracter) => caracteres[caracter]);
+}
+
+function iniciales(nombre: string): string {
   return nombre
     .split(" ")
     .filter(Boolean)
@@ -20,31 +68,35 @@ function iniciales(nombre) {
     .join("");
 }
 
-function formatoFecha(fecha) {
+function formatoFecha(fecha: string): string {
   return new Date(fecha).toLocaleString("es-MX", {
     dateStyle: "medium",
     timeStyle: "short",
   });
 }
 
-function fechaMinimaLocal() {
+function fechaMinimaLocal(): string {
   const intervalo = 30 * 60 * 1000;
   const fecha = new Date(Math.ceil(Date.now() / intervalo) * intervalo);
   fecha.setMinutes(fecha.getMinutes() - fecha.getTimezoneOffset());
   return fecha.toISOString().slice(0, 16);
 }
 
-function claseEstado(estado) {
-  return estado.toLowerCase().replaceAll(" ", "-");
+function claseEstado(estado: string): string {
+  return estado.toLowerCase().replace(/ /g, "-");
 }
 
+// =====================================
+// ENCABEZADO
+// =====================================
+
 export function encabezado(
-  usuario,
-  modoOscuro,
-  perfilAbierto,
-  notificacionesAbiertas,
-  notificaciones,
-) {
+  usuario: UsuarioPublico | null,
+  modoOscuro: boolean,
+  perfilAbierto: boolean,
+  notificacionesAbiertas: boolean,
+  notificaciones: Notificacion[],
+): string {
   const controlTema = `
     <div class="control-tema">
       <span class="etiqueta-tema">Modo oscuro</span>
@@ -112,7 +164,11 @@ export function encabezado(
     </div>`;
 }
 
-export function login(roles, modo, rolSeleccionado) {
+// =====================================
+// LOGIN Y REGISTRO
+// =====================================
+
+export function login(roles: Rol[], modo: string, rolSeleccionado: string): string {
   const registro = modo === "registro";
   return `
     <section class="acceso-layout">
@@ -232,7 +288,11 @@ export function login(roles, modo, rolSeleccionado) {
     </section>`;
 }
 
-export function menu(rol, vistaActual) {
+// =====================================
+// MENÚ
+// =====================================
+
+export function menu(rol: string, vistaActual: string): string {
   const enlaces =
     rol === "Veterinario"
       ? [{ vista: "citas", texto: "Citas" }]
@@ -257,7 +317,11 @@ export function menu(rol, vistaActual) {
     </nav>`;
 }
 
-export function vistaMascotas(mascotas, especies) {
+// =====================================
+// MASCOTAS
+// =====================================
+
+export function vistaMascotas(mascotas: MascotaFila[], especies: Especie[]): string {
   return `
     <section class="encabezado-vista">
       <p class="sobrelinea">Tu familia</p>
@@ -313,7 +377,11 @@ export function vistaMascotas(mascotas, especies) {
     </section>`;
 }
 
-export function vistaAgendarCita(mascotas, tiposCita) {
+// =====================================
+// AGENDAR CITA
+// =====================================
+
+export function vistaAgendarCita(mascotas: MascotaFila[], tiposCita: string[]): string {
   return `
     <section class="encabezado-vista">
       <p class="sobrelinea">Agenda</p>
@@ -363,7 +431,11 @@ export function vistaAgendarCita(mascotas, tiposCita) {
     </section>`;
 }
 
-function burbuja(mensaje) {
+// =====================================
+// CHAT (ÁRBOL DE SÍNTOMAS)
+// =====================================
+
+function burbuja(mensaje: MensajeChat): string {
   if (mensaje.Tipo === "usuario") {
     return `<div class="fila-chat usuario"><div class="burbuja">${escapar(mensaje.Texto)}</div></div>`;
   }
@@ -420,12 +492,12 @@ function burbuja(mensaje) {
   }
 
   return `
-    <div class="fila-chat bot${mensaje.Opciones?.length ? " con-opciones" : ""}">
+    <div class="fila-chat bot${mensaje.Opciones.length ? " con-opciones" : ""}">
       <div class="burbuja">
         ${escapar(mensaje.Texto)}
       </div>
       ${
-        mensaje.Opciones?.length
+        mensaje.Opciones.length
           ? `<div class="opciones-chat">
               ${mensaje.Opciones.map(
                 (opcion) => `
@@ -440,7 +512,7 @@ function burbuja(mensaje) {
     </div>`;
 }
 
-export function contenidoMensajes(mensajes, escribiendo) {
+export function contenidoMensajes(mensajes: MensajeChat[], escribiendo: boolean): string {
   return `${
     mensajes.length
       ? mensajes.map(burbuja).join("")
@@ -453,12 +525,12 @@ export function contenidoMensajes(mensajes, escribiendo) {
 }
 
 export function vistaAkinator(
-  mascotas,
-  idMascota,
-  mensajes,
-  progreso,
-  escribiendo,
-) {
+  mascotas: MascotaFila[],
+  idMascota: string | number,
+  mensajes: MensajeChat[],
+  progreso: number,
+  escribiendo: boolean,
+): string {
   return `
     <div class="vista-chat">
       <section class="encabezado-vista encabezado-chat">
@@ -512,7 +584,11 @@ export function vistaAkinator(
     </div>`;
 }
 
-export function vistaCitas(citas, esVeterinario) {
+// =====================================
+// CITAS
+// =====================================
+
+export function vistaCitas(citas: CitaVista[], esVeterinario: boolean): string {
   return `
     <section class="encabezado-vista">
       <p class="sobrelinea">${esVeterinario ? "Agenda clínica" : "Seguimiento"}</p>

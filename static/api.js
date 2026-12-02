@@ -1,121 +1,111 @@
-const apiBase =
-  typeof window !== "undefined" && window.location.port === "5500"
-    ? `${window.location.protocol}//${window.location.hostname}:3001`
-    : "";
-
+// src/api.ts
+// Todas las llamadas a Flask. Flask solo guarda y consulta en SQL Server.
 async function solicitar(ruta, metodo = "GET", datos) {
-  const opciones = {
-    method: metodo,
-    credentials: "include",
-    headers: datos ? { "Content-Type": "application/json" } : {},
-  };
-  if (datos) opciones.body = JSON.stringify(datos);
-
-  const respuesta = await fetch(`${apiBase}${ruta}`, opciones);
-  const resultado = await respuesta.json();
-  if (!respuesta.ok) {
-    throw new Error(
-      typeof resultado?.error === "string"
-        ? resultado.error
-        : `La solicitud falló (${respuesta.status}).`,
-    );
-  }
-  return resultado;
+    const opciones = {
+        method: metodo,
+        headers: datos ? { "Content-Type": "application/json" } : {},
+    };
+    if (datos) {
+        opciones.body = JSON.stringify(datos);
+    }
+    const respuesta = await fetch(ruta, opciones);
+    const resultado = await respuesta.json();
+    if (!respuesta.ok) {
+        throw new Error(typeof resultado?.error === "string"
+            ? resultado.error
+            : `La solicitud falló (${respuesta.status}).`);
+    }
+    return resultado;
 }
-
-export function iniciarSesion(email, contrasena, nombreRol) {
-  return solicitar("/api/sesion", "POST", {
-    email,
-    password: contrasena,
-    nombreRol,
-  });
-}
-
-export function registrarUsuario(
-  nombre,
-  email,
-  contrasena,
-  nombreRol,
-) {
-  return solicitar("/api/usuarios", "POST", {
-    nombre,
-    email,
-    password: contrasena,
-    nombreRol,
-  });
-}
-
-export function cerrarSesion() {
-  return solicitar("/api/sesion", "DELETE");
-}
-
-export function obtenerUsuarioActual() {
-  return solicitar("/api/usuarios/actual");
-}
-
+// =====================================
+// CATÁLOGOS
+// =====================================
 export function obtenerRoles() {
-  return solicitar("/api/roles");
+    return solicitar("/api/roles");
 }
-
 export function obtenerEspecies() {
-  return solicitar("/api/especies");
+    return solicitar("/api/especies");
 }
-
-export function obtenerTiposCita() {
-  return solicitar("/api/tipos-cita");
+// =====================================
+// USUARIOS
+// =====================================
+export function insertarUsuario(idRol, nombre, email, password) {
+    return solicitar("/api/usuarios", "POST", {
+        Id_Rol: idRol,
+        Nombre_Usuario: nombre,
+        Email_Usuario: email,
+        Password_Hash: password,
+    });
 }
-
-export function iniciarAkinator(idMascota) {
-  return solicitar("/api/akinator/iniciar", "POST", {
-    Id_Mascota: Number(idMascota),
-  });
+export function login(email, password, nombreRol) {
+    return solicitar("/api/login", "POST", {
+        Email_Usuario: email,
+        Password_Hash: password,
+        Nombre_Rol: nombreRol,
+    });
 }
-
-export function responderAkinator(numeroOpcion) {
-  return solicitar("/api/akinator/responder", "POST", {
-    Numero_Opcion: Number(numeroOpcion),
-  });
+export function buscarVeterinario() {
+    return solicitar("/api/veterinario");
 }
-
-export function obtenerMascotas() {
-  return solicitar("/api/mascotas");
+// =====================================
+// MASCOTAS
+// =====================================
+export function listarMascotas(idUsuario, esVeterinario) {
+    return solicitar(`/api/mascotas?usuario=${idUsuario}&vet=${esVeterinario ? 1 : 0}`);
 }
-
-export function crearMascota(datos) {
-  return solicitar("/api/mascotas", "POST", datos);
+export function insertarMascota(datos) {
+    return solicitar("/api/mascotas", "POST", datos);
 }
-
-export function agendarCita(datos) {
-  const fecha = new Date(datos.Fecha_Propuesta);
-  if (Number.isNaN(fecha.getTime())) {
-    throw new Error("Selecciona una fecha y hora válidas.");
-  }
-  return solicitar("/api/citas", "POST", {
-    Id_Mascota: Number(datos.Id_Mascota),
-    Tipo_Cita: datos.Tipo_Cita,
-    Fecha_Propuesta: fecha.toISOString(),
-    ...(datos.Id_Consulta_Akinator
-      ? { Id_Consulta_Akinator: Number(datos.Id_Consulta_Akinator) }
-      : {}),
-  });
+export function buscarMascotaDueno(idMascota, idUsuario) {
+    return solicitar(`/api/mascotas/${idMascota}?usuario=${idUsuario}`);
 }
-
-export function obtenerCitas() {
-  return solicitar("/api/citas");
+export function eliminarMascota(idMascota, idUsuario) {
+    return solicitar(`/api/mascotas/${idMascota}?usuario=${idUsuario}`, "DELETE");
 }
-
-export function cambiarEstadoCita(idCita, estadoCita) {
-  return solicitar(
-    `/api/citas/${encodeURIComponent(idCita)}/estado`,
-    "PATCH",
-    { Estado_Cita: estadoCita },
-  );
+// =====================================
+// CONSULTAS DEL ÁRBOL DE SÍNTOMAS
+// =====================================
+export function insertarConsulta(idMascota, sintomas, resultado) {
+    return solicitar("/api/consultas", "POST", {
+        Id_Mascota: idMascota,
+        Sintomas_Cap: sintomas,
+        Resultado_Prel: resultado,
+    });
 }
-
-export function deshacerUltimaAccion() {
-  return solicitar("/api/acciones/deshacer", "POST");
+export function buscarConsulta(idConsulta, idMascota, idUsuario) {
+    return solicitar(`/api/consultas/${idConsulta}?mascota=${idMascota}&usuario=${idUsuario}`);
 }
-
-export function obtenerNotificaciones() {
-  return solicitar("/api/notificaciones");
+// =====================================
+// CITAS
+// =====================================
+export function listarCitas(idUsuario, esVeterinario) {
+    return solicitar(`/api/citas?usuario=${idUsuario}&vet=${esVeterinario ? 1 : 0}`);
+}
+export function insertarCita(datos) {
+    return solicitar("/api/citas", "POST", datos);
+}
+export function buscarCitaVeterinario(idCita, idVeterinario) {
+    return solicitar(`/api/citas/${idCita}?veterinario=${idVeterinario}`);
+}
+export function eliminarCita(idCita, idUsuario) {
+    return solicitar(`/api/citas/${idCita}?usuario=${idUsuario}`, "DELETE");
+}
+export function actualizarEstadoCita(idCita, idVeterinario, estadoAnterior, estadoNuevo) {
+    return solicitar(`/api/citas/${idCita}/estado`, "PATCH", {
+        Id_Veterinario: idVeterinario,
+        Estado_Anterior: estadoAnterior,
+        Estado_Nuevo: estadoNuevo,
+    });
+}
+// =====================================
+// NOTIFICACIONES
+// =====================================
+export function obtenerNotificaciones(idUsuario) {
+    return solicitar(`/api/notificaciones?usuario=${idUsuario}`);
+}
+export function guardarNotificacion(idUsuario, mensaje) {
+    return solicitar("/api/notificaciones", "POST", {
+        Id_Usuario: idUsuario,
+        Mensaje_Notificacion: mensaje,
+    });
 }

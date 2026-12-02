@@ -1,6 +1,6 @@
 /*codigo normal*/
 import type { AccionCita, EstadoCita } from "./EstadoCita";
-import { EstadoCompletada } from "./EstadoCompletada";
+import { EstadoCompletada } from "./EstadoCompletada.js";
 
 export class EstadoAceptada implements EstadoCita {
   public nombre: string = "Aceptada";

@@ -1,8 +1,8 @@
 import type { EstrategiaRecomendacion } from "./EstrategiaRecomendacion";
 import type { TipoCita } from "./EstrategiaRecomendacion";
-import { RecomendacionConsultaGeneral } from "./RecomendacionConsultaGeneral";
-import { RecomendacionSeguimiento } from "./RecomendacionSeguimiento";
-import { RecomendacionVacunacion } from "./RecomendacionVacunacion";
+import { RecomendacionConsultaGeneral } from "./RecomendacionConsultaGeneral.js";
+import { RecomendacionSeguimiento } from "./RecomendacionSeguimiento.js";
+import { RecomendacionVacunacion } from "./RecomendacionVacunacion.js";
 
 export class MotorRecomendaciones {
   private readonly estrategias = [
